@@ -1,7 +1,7 @@
 {
   "name": "dsh-anycolor",
-  "version": "1.1.0",
-  "description": "Agent client color themes with multi-stop gradients for DeepSeek Harness.",
+  "version": "1.2.0",
+  "description": "Dsh-AnyColor — agent client color themes with multi-stop gradients for DeepSeek Harness.",
   "license": "MIT",
   "author": "Willhappi",
   "keywords": [

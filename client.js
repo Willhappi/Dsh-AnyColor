@@ -14,8 +14,8 @@ window.__ModuleLoader__.load({
     const STRINGS = {
       zh: {
         trigger: '客户端配色',
-        triggerAria: '打开 Agent 客户端配色',
-        title: 'Agent 客户端渐变配色',
+        triggerAria: '打开 Dsh-AnyColor 配色',
+        title: 'Dsh-AnyColor',
         subtitle: '用多色标渐变和自定义配色改造 Agent 客户端：主背景、侧边栏、面板、文字与强调色。改动即时生效，并保存在此浏览器中。',
         enabledShort: '启用',
         enableAria: '启用自定义配色',
@@ -54,6 +54,7 @@ window.__ModuleLoader__.load({
         accent: '强调色',
         accentDesc: '用于焦点、链接、选中态与高亮。保持纯色以确保可读性。',
         accentLabel: '强调色',
+        pickerHint: '关闭调色盘后应用颜色',
         solid: '纯色',
         gradient: '渐变',
         angle: '方向',
@@ -72,8 +73,8 @@ window.__ModuleLoader__.load({
       },
       en: {
         trigger: 'Client colors',
-        triggerAria: 'Open Agent client color settings',
-        title: 'Agent client gradient colors',
+        triggerAria: 'Open Dsh-AnyColor color settings',
+        title: 'Dsh-AnyColor',
         subtitle: 'Restyle the Agent client with multi-stop gradients and custom colors for the main background, sidebar, panels, text, and accent. Changes apply instantly and are saved in this browser.',
         enabledShort: 'Enabled',
         enableAria: 'Enable custom colors',
@@ -112,6 +113,7 @@ window.__ModuleLoader__.load({
         accent: 'Accent',
         accentDesc: 'Used for focus, links, selections, and highlights. Kept solid for readability.',
         accentLabel: 'Accent color',
+        pickerHint: 'Applies the color when the picker closes',
         solid: 'Solid',
         gradient: 'Gradient',
         angle: 'Direction',
@@ -510,9 +512,34 @@ window.__ModuleLoader__.load({
       }, h('path', { d: 'M5 5l10 10M15 5L5 15' }))
     }
 
+    function useNativeCommit(ref, handler) {
+      const handlerRef = useRef(handler)
+      handlerRef.current = handler
+      useEffect(function subscribeNativeChange() {
+        const input = ref.current
+        if (!input) return undefined
+        const listener = event => handlerRef.current(event)
+        input.addEventListener('change', listener)
+        return () => input.removeEventListener('change', listener)
+      }, [ref])
+    }
+
+    function useInputValue(ref, value) {
+      useEffect(function syncInputValue() {
+        const input = ref.current
+        if (input && input.value !== String(value)) input.value = String(value)
+      }, [ref, value])
+    }
+
     function ColorField({ value, onChange, label, t }) {
       const [draft, setDraft] = useState(value)
+      const colorRef = useRef(null)
       useEffect(function syncDraft() { setDraft(value) }, [value])
+      useInputValue(colorRef, value)
+      useNativeCommit(colorRef, event => {
+        const next = normalizeHex(event.target.value)
+        if (next && next !== value) onChange(next)
+      })
 
       const commit = () => {
         const normalized = normalizeHex(draft)
@@ -526,18 +553,16 @@ window.__ModuleLoader__.load({
 
       return h('span', { className: 'anycolor-color' },
         h('input', {
-          type: 'color', className: 'anycolor-color-picker', value,
+          type: 'color', className: 'anycolor-color-picker', ref: colorRef, defaultValue: value,
+          title: t('pickerHint'),
           'aria-label': label + ' · ' + t('colorLabel'),
-          onChange: event => onChange(event.target.value.toLowerCase()),
         }),
         h('input', {
           type: 'text', className: 'anycolor-hex', value: draft, maxLength: 7,
           spellCheck: false, autoComplete: 'off',
           'aria-label': label + ' · ' + t('hexLabel'),
           onChange: event => {
-            const raw = event.target.value
-            setDraft(raw)
-            if (/^#[0-9a-fA-F]{6}$/.test(raw)) onChange(raw.toLowerCase())
+            setDraft(event.target.value)
           },
           onBlur: commit,
           onKeyDown: event => {
@@ -552,6 +577,12 @@ window.__ModuleLoader__.load({
 
     function PaintEditor({ title, description, value, onChange, t, idSuffix }) {
       const addStopRef = useRef(null)
+      const angleRef = useRef(null)
+      useInputValue(angleRef, value.angle)
+      useNativeCommit(angleRef, event => {
+        const next = Number(event.target.value)
+        if (Number.isFinite(next)) onChange({ ...value, angle: clamp(Math.round(next), 0, 360) })
+      })
       const isGradient = value.type === 'gradient'
       const setType = type => {
         if (type === value.type) return
@@ -609,8 +640,8 @@ window.__ModuleLoader__.load({
         isGradient && h('div', { className: 'anycolor-angle' },
           h('label', { className: 'anycolor-angle-label', htmlFor: angleId }, t('angle')),
           h('input', {
-            id: angleId, className: 'anycolor-angle-range', type: 'range', min: 0, max: 360, step: 5,
-            value: value.angle, onChange: event => onChange({ ...value, angle: clamp(Number(event.target.value), 0, 360) }),
+            id: angleId, ref: angleRef, className: 'anycolor-angle-range', type: 'range', min: 0, max: 360, step: 5,
+            defaultValue: value.angle,
           }),
           h('input', {
             className: 'anycolor-angle-num', type: 'number', min: 0, max: 360, step: 5, value: value.angle,

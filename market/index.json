@@ -1,8 +1,8 @@
 {
   "format": 1,
   "title": {
-    "en": "dsh-anycolor plugin index",
-    "zh": "dsh-anycolor 插件索引"
+    "en": "Dsh-AnyColor plugin index",
+    "zh": "Dsh-AnyColor 插件索引"
   },
   "description": {
     "en": "Agent client color themes with multi-stop gradients for DeepSeek Harness.",
@@ -12,12 +12,12 @@
     {
       "name": "dsh-anycolor",
       "title": {
-        "en": "Agent client gradient colors",
-        "zh": "Agent 客户端渐变配色"
+        "en": "Dsh-AnyColor",
+        "zh": "Dsh-AnyColor"
       },
       "description": {
-        "en": "Multi-stop gradient themes for the Agent client: pick a preset or customize the main background, sidebar, panels, text, and accent. The background and sidebar each support 2–4 color stops with an adjustable direction. Open Client colors at the bottom of the sidebar.",
-        "zh": "为 Agent 客户端提供多色标渐变主题：选择预设，或自定义主背景、侧边栏、面板、文字与强调色；背景和侧边栏均支持 2–4 个色标与可调渐变方向。从侧边栏底部的“客户端配色”入口打开面板。"
+        "en": "Dsh-AnyColor brings multi-stop gradient themes to the Agent client: pick a preset or customize the main background, sidebar, panels, text, and accent. The background and sidebar each support 2–4 color stops with an adjustable direction. Open Client colors at the bottom of the sidebar.",
+        "zh": "Dsh-AnyColor 为 Agent 客户端带来多色标渐变主题：选择预设，或自定义主背景、侧边栏、面板、文字与强调色；背景和侧边栏均支持 2–4 个色标与可调渐变方向。从侧边栏底部的“客户端配色”入口打开面板。"
       },
       "icon": "icon.svg",
       "author": "Willhappi",
