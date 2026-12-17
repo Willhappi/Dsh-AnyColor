@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Agent client gradient colors",
+    "description": "Give the Agent client a new look with multi-stop gradients. Open Client colors at the bottom of the sidebar to pick a preset or customize the main background, sidebar, panels, text, and accent. The main background and sidebar each support 2–4 color stops and a 0–360° gradient direction; changes apply instantly and are saved in the current browser. Choose Reset appearance and confirm, or turn off Enabled, to return to the default DSH theme."
+  }
+}
