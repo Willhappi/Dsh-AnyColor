@@ -19,6 +19,9 @@ window.__ModuleLoader__.load({
         subtitle: '用多色标渐变和自定义配色改造 Agent 客户端：主背景、侧边栏、面板、文字与强调色。改动即时生效，并保存在此浏览器中。',
         enabledShort: '启用',
         enableAria: '启用自定义配色',
+        quickTheme: '快捷切换客户端明暗外观',
+        quickLight: '浅色',
+        quickDark: '深色',
         close: '关闭',
         done: '完成',
         reset: '恢复默认外观',
@@ -78,6 +81,9 @@ window.__ModuleLoader__.load({
         subtitle: 'Restyle the Agent client with multi-stop gradients and custom colors for the main background, sidebar, panels, text, and accent. Changes apply instantly and are saved in this browser.',
         enabledShort: 'Enabled',
         enableAria: 'Enable custom colors',
+        quickTheme: 'Quick client appearance switch',
+        quickLight: 'Light',
+        quickDark: 'Dark',
         close: 'Close',
         done: 'Done',
         reset: 'Reset appearance',
@@ -512,6 +518,26 @@ window.__ModuleLoader__.load({
       }, h('path', { d: 'M5 5l10 10M15 5L5 15' }))
     }
 
+    function SunIcon() {
+      return h('svg', {
+        viewBox: '0 0 20 20', width: 14, height: 14, fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.5, strokeLinecap: 'round', 'aria-hidden': true,
+      },
+      h('circle', { cx: 10, cy: 10, r: 3.1 }),
+      h('path', { d: 'M10 2.4v2.2M10 15.4v2.2M2.4 10h2.2M15.4 10h2.2M4.6 4.6l1.6 1.6M13.8 13.8l1.6 1.6M15.4 4.6l-1.6 1.6M6.2 13.8l-1.6 1.6' }))
+    }
+
+    function MoonIcon() {
+      return h('svg', {
+        viewBox: '0 0 20 20', width: 14, height: 14, fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+      }, h('path', { d: 'M16.2 12.4A7 7 0 0 1 7.6 3.8 7 7 0 1 0 16.2 12.4Z' }))
+    }
+
+    function selectClientScheme(snapshot) {
+      return snapshot.active.colorScheme === 'light' ? 'light' : 'dark'
+    }
+
     function useNativeCommit(ref, handler) {
       const handlerRef = useRef(handler)
       handlerRef.current = handler
@@ -713,10 +739,11 @@ window.__ModuleLoader__.load({
     }
 
     function ColorOverlay(props) {
-      const { store, t, closePanel, useDocumentPortal } = props
-      const { setEditing, setEnabled, applyPreset, updatePaint, updateColor, autoText, resetAll } = props
+      const { store, t, closePanel, useDocumentPortal, useTheme } = props
+      const { setEditing, setEnabled, setHostTheme, applyPreset, updatePaint, updateColor, autoText, resetAll } = props
       const state = useStore(store)
       const open = state.open
+      const clientScheme = useTheme(selectClientScheme)
       const Portal = typeof useDocumentPortal === 'function' ? useDocumentPortal() : null
       const [resetPending, setResetPending] = useState(false)
       const dialogRef = useRef(null)
@@ -797,6 +824,15 @@ window.__ModuleLoader__.load({
               h('h2', { className: 'anycolor-title', id: 'anycolor-title' }, t('title')),
               h('p', { className: 'anycolor-subtitle' }, t('subtitle')))),
           h('div', { className: 'anycolor-head-actions' },
+            h('div', { className: 'anycolor-quick-theme', role: 'group', 'aria-label': t('quickTheme') },
+              h('button', {
+                type: 'button', 'aria-pressed': clientScheme === 'light' ? 'true' : 'false',
+                title: t('quickLight'), onClick: () => setHostTheme('light'),
+              }, h(SunIcon), t('quickLight')),
+              h('button', {
+                type: 'button', 'aria-pressed': clientScheme === 'dark' ? 'true' : 'false',
+                title: t('quickDark'), onClick: () => setHostTheme('dark'),
+              }, h(MoonIcon), t('quickDark'))),
             h('div', { className: 'anycolor-switch-wrap' },
               h('span', null, t('enabledShort')),
               h('button', {
@@ -953,6 +989,7 @@ window.__ModuleLoader__.load({
 .anycolor-btn:focus-visible,
 .anycolor-link-btn:focus-visible,
 .anycolor-add-stop:focus-visible,
+.anycolor-quick-theme button:focus-visible,
 .anycolor-stop-remove:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 2px;
@@ -1047,7 +1084,38 @@ window.__ModuleLoader__.load({
 .anycolor-head-copy { min-width: 0; }
 .anycolor-title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
 .anycolor-subtitle { margin: 4px 0 0; max-width: 62ch; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 18px; }
-.anycolor-head-actions { flex: none; display: flex; align-items: center; gap: 10px; }
+.anycolor-head-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.anycolor-quick-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+.anycolor-quick-theme button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.anycolor-quick-theme button:hover { color: var(--dsw-alias-label-primary); }
+.anycolor-quick-theme button[aria-pressed='true'] {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
 .anycolor-switch-wrap { display: flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--dsw-alias-label-secondary); font-size: 12.5px; }
 .anycolor-switch {
   position: relative;
@@ -1448,6 +1516,16 @@ window.__ModuleLoader__.load({
         const setEnabled = enabled => {
           store.update(state => state.enabled === enabled ? state : { ...state, enabled })
         }
+        const setHostTheme = scheme => {
+          if (scheme !== 'light' && scheme !== 'dark') return
+          try {
+            ctx.theme.setTheme(scheme)
+          } catch (error) {
+            console.error('[anycolor] failed to switch the client theme', error)
+            return
+          }
+          store.update(state => state.editing === scheme ? state : { ...state, editing: scheme })
+        }
         const applyPreset = id => {
           const preset = PRESETS.find(item => item.id === id)
           if (!preset) return
@@ -1541,7 +1619,7 @@ window.__ModuleLoader__.load({
           return ctx.slots.inject('shell.overlay', () => ctx.slots.register({
             name: 'shell.overlay', id: 'anycolor-overlay', order: 20,
             inject: () => ({
-              store, t, closePanel, openPanel, setEditing, setEnabled, applyPreset,
+              store, t, closePanel, openPanel, setEditing, setEnabled, setHostTheme, applyPreset,
               updatePaint, updateColor, autoText, resetAll,
             }),
           }, ColorOverlay))
