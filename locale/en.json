@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Dsh-AnyColor",
-    "description": "Dsh-AnyColor gives the Agent client a new look with multi-stop gradients. Open Client colors at the bottom of the sidebar to switch the client appearance between light and dark, then pick a preset or customize the main background, sidebar, panels, text, and accent. The main background and sidebar each support 2–4 color stops and a 0–360° gradient direction; changes apply once a color is confirmed and are saved in the current browser. Choose Reset appearance and confirm, or turn off Enabled, to return to the default DSH theme."
+    "description": "Dsh-AnyColor gives the Agent client a new look with multi-stop gradients. Open Client colors at the bottom of the sidebar to switch the client appearance between light and dark, then pick a preset or customize the main background, sidebar, panels, text, and accent. The main background and sidebar each support 2–4 color stops and a 0–360° gradient direction; changes apply once a color is confirmed and are saved in the current browser. Save tuned colors as named themes under My themes, then apply or remove them at any time. Choose Reset appearance and confirm, or turn off Enabled, to return to the default DSH theme."
   }
 }

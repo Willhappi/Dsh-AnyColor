@@ -16,8 +16,8 @@
         "zh": "Dsh-AnyColor"
       },
       "description": {
-        "en": "Dsh-AnyColor brings multi-stop gradient themes to the Agent client: switch between light and dark from the panel, pick a preset, or customize the main background, sidebar, panels, text, and accent. The background and sidebar each support 2–4 color stops with an adjustable direction. Open Client colors at the bottom of the sidebar.",
-        "zh": "Dsh-AnyColor 为 Agent 客户端带来多色标渐变主题：在面板顶部快捷切换浅色 / 深色，选择预设，或自定义主背景、侧边栏、面板、文字与强调色；背景和侧边栏均支持 2–4 个色标与可调渐变方向。从侧边栏底部的“客户端配色”入口打开面板。"
+        "en": "Dsh-AnyColor brings multi-stop gradient themes to the Agent client: switch between light and dark from the panel, pick a preset, customize the main background, sidebar, panels, text, and accent, and save your own named themes for later. The background and sidebar each support 2–4 color stops with an adjustable direction. Open Client colors at the bottom of the sidebar.",
+        "zh": "Dsh-AnyColor 为 Agent 客户端带来多色标渐变主题：在面板顶部快捷切换浅色 / 深色，选择预设，或自定义主背景、侧边栏、面板、文字与强调色，并把调好的配色命名保存为“我的主题”。背景和侧边栏均支持 2–4 个色标与可调渐变方向。从侧边栏底部的“客户端配色”入口打开面板。"
       },
       "icon": "icon.svg",
       "author": "Willhappi",

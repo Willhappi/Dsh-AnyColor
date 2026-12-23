@@ -10,6 +10,8 @@ window.__ModuleLoader__.load({
     const SCHEMES = ['light', 'dark']
     const TOKEN_SOURCE = 'dsh-anycolor'
     const MAX_STOPS = 4
+    const MAX_SAVED_THEMES = 50
+    const MAX_THEME_NAME = 32
 
     const STRINGS = {
       zh: {
@@ -33,6 +35,14 @@ window.__ModuleLoader__.load({
         presets: '预设方案',
         presetHint: '点击预设只会应用到当前模式',
         custom: '自定义',
+        myThemes: '我的主题',
+        themeNamePlaceholder: '输入主题名称',
+        saveTheme: '保存主题',
+        noSavedThemes: '还没有保存的主题。调好颜色后输入名称并保存。',
+        applyTheme: '应用主题',
+        deleteTheme: '删除主题',
+        confirmDeleteTheme: '再次点击确认删除',
+        confirmDelete: '确认',
         resetConfirm: '恢复默认会清除亮/暗两套自定义配色，确定吗？',
         resetConfirmButton: '确认恢复',
         cancel: '取消',
@@ -95,6 +105,14 @@ window.__ModuleLoader__.load({
         presets: 'Presets',
         presetHint: 'A preset applies to the current mode only',
         custom: 'Custom',
+        myThemes: 'My themes',
+        themeNamePlaceholder: 'Theme name',
+        saveTheme: 'Save theme',
+        noSavedThemes: 'No saved themes yet. Adjust colors, enter a name, and save.',
+        applyTheme: 'Apply theme',
+        deleteTheme: 'Delete theme',
+        confirmDeleteTheme: 'Click again to confirm deletion',
+        confirmDelete: 'Confirm',
         resetConfirm: 'Resetting clears both light and dark custom palettes. Continue?',
         resetConfirmButton: 'Reset now',
         cancel: 'Cancel',
@@ -375,6 +393,39 @@ window.__ModuleLoader__.load({
       return presetId === 'custom' ? DEFAULT_PRESET : PRESETS.find(preset => preset.id === presetId)
     }
 
+    function createThemeId() {
+      return 'theme-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)
+    }
+
+    function sanitizeSavedThemes(raw) {
+      if (!Array.isArray(raw)) return []
+      const seenIds = new Set()
+      const themes = []
+      for (let index = 0; index < raw.length && themes.length < MAX_SAVED_THEMES; index++) {
+        const item = raw[index]
+        if (!item || typeof item !== 'object') continue
+        const name = typeof item.name === 'string' ? item.name.trim().slice(0, MAX_THEME_NAME) : ''
+        if (!name) continue
+        const baseId = typeof item.id === 'string' && item.id.trim() ? item.id.trim().slice(0, 64) : 'theme-' + index
+        let id = baseId
+        let suffix = 1
+        while (seenIds.has(id)) {
+          suffix += 1
+          id = baseId + '-' + suffix
+        }
+        seenIds.add(id)
+        themes.push({
+          id,
+          name,
+          schemes: {
+            light: sanitizePalette(item.schemes && item.schemes.light, DEFAULT_PRESET.schemes.light),
+            dark: sanitizePalette(item.schemes && item.schemes.dark, DEFAULT_PRESET.schemes.dark),
+          },
+        })
+      }
+      return themes
+    }
+
     function sanitizeState(raw) {
       const legacyPreset = sanitizePresetId(raw && raw.preset, DEFAULT_PRESET.id)
       const storedPresets = raw && raw.presets && typeof raw.presets === 'object' ? raw.presets : {}
@@ -388,6 +439,7 @@ window.__ModuleLoader__.load({
           light: sanitizePalette(raw && raw.schemes ? raw.schemes.light : undefined, presetBase(lightPreset).schemes.light),
           dark: sanitizePalette(raw && raw.schemes ? raw.schemes.dark : undefined, presetBase(darkPreset).schemes.dark),
         },
+        savedThemes: sanitizeSavedThemes(raw && raw.savedThemes),
         open: false,
         editing: 'dark',
       }
@@ -410,6 +462,7 @@ window.__ModuleLoader__.load({
           enabled: state.enabled,
           presets: state.presets,
           schemes: state.schemes,
+          savedThemes: state.savedThemes,
         }))
       } catch (error) {
         // Storage can be unavailable in privacy modes; colors still work for this page.
@@ -740,20 +793,30 @@ window.__ModuleLoader__.load({
 
     function ColorOverlay(props) {
       const { store, t, closePanel, useDocumentPortal, useTheme } = props
-      const { setEditing, setEnabled, setHostTheme, applyPreset, updatePaint, updateColor, autoText, resetAll } = props
+      const {
+        setEditing, setEnabled, setHostTheme, applyPreset, updatePaint, updateColor, autoText, resetAll,
+        saveTheme, applySavedTheme, deleteSavedTheme,
+      } = props
       const state = useStore(store)
       const open = state.open
       const clientScheme = useTheme(selectClientScheme)
       const Portal = typeof useDocumentPortal === 'function' ? useDocumentPortal() : null
       const [resetPending, setResetPending] = useState(false)
+      const [themeName, setThemeName] = useState('')
+      const [pendingDeleteId, setPendingDeleteId] = useState(null)
       const dialogRef = useRef(null)
       const restoreFocusRef = useRef(null)
       const scheme = state.editing === 'light' ? 'light' : 'dark'
       const current = state.schemes[scheme]
       const selectedPreset = state.presets[scheme] || 'custom'
+      const savedThemes = state.savedThemes || []
 
-      useEffect(function clearResetConfirmation() {
-        if (!open) setResetPending(false)
+      useEffect(function clearTransientUi() {
+        if (!open) {
+          setResetPending(false)
+          setPendingDeleteId(null)
+          setThemeName('')
+        }
       }, [open])
 
       useEffect(function manageDialog() {
@@ -803,6 +866,14 @@ window.__ModuleLoader__.load({
           if (previous && typeof previous.focus === 'function') previous.focus()
         }
       }, [open, closePanel])
+
+      const saveCurrentTheme = () => {
+        const name = themeName.trim()
+        if (!name) return
+        saveTheme(name)
+        setThemeName('')
+        setPendingDeleteId(null)
+      }
 
       return h(React.Fragment, null,
         h('style', { 'data-anycolor-style': '' }, STYLES),
@@ -872,7 +943,54 @@ window.__ModuleLoader__.load({
                   },
                   h(PresetSwatch, { palette: preset.schemes[scheme] }),
                   h('span', { className: 'anycolor-preset-name' }, t('preset.' + preset.id)))
-                })))),
+                }))),
+            h('section', { className: 'anycolor-side-sec anycolor-saved-sec' },
+              h('div', { className: 'anycolor-side-head' },
+                h('h3', { className: 'anycolor-side-title' }, t('myThemes')),
+                h('span', { className: 'anycolor-custom-badge' }, String(savedThemes.length))),
+              h('div', { className: 'anycolor-save-form' },
+                h('input', {
+                  type: 'text', className: 'anycolor-theme-name', value: themeName,
+                  maxLength: MAX_THEME_NAME, placeholder: t('themeNamePlaceholder'),
+                  'aria-label': t('themeNamePlaceholder'),
+                  onChange: event => setThemeName(event.target.value),
+                  onKeyDown: event => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      saveCurrentTheme()
+                    }
+                  },
+                }),
+                h('button', {
+                  type: 'button', className: 'anycolor-btn anycolor-save-btn',
+                  disabled: themeName.trim().length === 0,
+                  onClick: saveCurrentTheme,
+                }, t('saveTheme'))),
+              savedThemes.length === 0
+                ? h('p', { className: 'anycolor-side-note anycolor-saved-empty' }, t('noSavedThemes'))
+                : h('div', { className: 'anycolor-saved-grid' },
+                  savedThemes.map(saved => h('div', { className: 'anycolor-saved-card', key: saved.id },
+                    h('button', {
+                      type: 'button', className: 'anycolor-saved-apply',
+                      title: t('applyTheme'), 'aria-label': t('applyTheme') + ': ' + saved.name,
+                      onClick: () => { applySavedTheme(saved.id); setPendingDeleteId(null) },
+                    },
+                    h(PresetSwatch, { palette: saved.schemes[scheme] }),
+                    h('span', { className: 'anycolor-saved-name' }, saved.name)),
+                    h('button', {
+                      type: 'button',
+                      className: 'anycolor-saved-delete' + (pendingDeleteId === saved.id ? ' anycolor-saved-delete-confirm' : ''),
+                      title: pendingDeleteId === saved.id ? t('confirmDeleteTheme') : t('deleteTheme'),
+                      'aria-label': (pendingDeleteId === saved.id ? t('confirmDeleteTheme') : t('deleteTheme')) + ': ' + saved.name,
+                      onClick: () => {
+                        if (pendingDeleteId === saved.id) {
+                          deleteSavedTheme(saved.id)
+                          setPendingDeleteId(null)
+                        } else {
+                          setPendingDeleteId(saved.id)
+                        }
+                      },
+                    }, pendingDeleteId === saved.id ? t('confirmDelete') : '×')))))),
           h('main', { className: 'anycolor-main' },
             h(PaintEditor, {
               title: t('background'), description: t('backgroundDesc'), value: current.bg,
@@ -986,6 +1104,8 @@ window.__ModuleLoader__.load({
 .anycolor-tab:focus-visible,
 .anycolor-seg button:focus-visible,
 .anycolor-preset:focus-visible,
+.anycolor-saved-apply:focus-visible,
+.anycolor-saved-delete:focus-visible,
 .anycolor-btn:focus-visible,
 .anycolor-link-btn:focus-visible,
 .anycolor-add-stop:focus-visible,
@@ -1279,6 +1399,74 @@ window.__ModuleLoader__.load({
 }
 .anycolor-preset-swatch-dot { position: absolute; right: 11px; bottom: 10px; display: block; width: 9px; height: 9px; border-radius: 50%; }
 .anycolor-preset-name { overflow: hidden; padding: 0 2px 1px; white-space: nowrap; text-overflow: ellipsis; }
+.anycolor-saved-sec { padding-top: 14px; border-top: 1px solid var(--dsw-alias-border-l2); }
+.anycolor-save-form { display: flex; gap: 6px; margin-bottom: 8px; }
+.anycolor-theme-name {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+}
+.anycolor-theme-name::placeholder { color: var(--dsw-alias-label-secondary); opacity: 0.82; }
+.anycolor-theme-name:focus {
+  outline: none;
+  border-color: var(--dsw-alias-state-business-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
+}
+.anycolor-save-btn { flex: none; height: 30px; padding: 0 9px; font-size: 11.5px; }
+.anycolor-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.anycolor-btn:disabled:hover { background: transparent; }
+.anycolor-saved-empty { margin-bottom: 0; }
+.anycolor-saved-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.anycolor-saved-card { position: relative; display: flex; min-width: 0; }
+.anycolor-saved-apply {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 28px 5px 5px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.anycolor-saved-apply:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.anycolor-saved-name { overflow: hidden; padding: 0 2px 1px; white-space: nowrap; text-overflow: ellipsis; }
+.anycolor-saved-delete {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 58%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.anycolor-saved-delete:hover { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); }
+.anycolor-saved-delete-confirm { width: auto; padding: 0 6px; border-radius: 6px; color: var(--dsw-alias-state-error-primary); font-size: 10px; font-weight: 600; }
+.anycolor-saved-delete-confirm:hover { color: var(--dsw-alias-state-error-primary); }
 .anycolor-sec { padding: 14px 0; border-bottom: 1px solid var(--dsw-alias-border-l2); }
 .anycolor-sec:first-child { padding-top: 2px; }
 .anycolor-sec-last { padding-bottom: 2px; border-bottom: none; }
@@ -1464,6 +1652,7 @@ window.__ModuleLoader__.load({
   .anycolor-side { overflow: visible; border-right: none; border-bottom: 1px solid var(--dsw-alias-border-l2); }
   .anycolor-main { overflow: visible; }
   .anycolor-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .anycolor-saved-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .anycolor-tab-hint { display: none; }
 }
 @media (max-width: 620px) {
@@ -1475,6 +1664,7 @@ window.__ModuleLoader__.load({
   .anycolor-side { padding: 14px 16px; }
   .anycolor-main { padding: 14px 16px; }
   .anycolor-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .anycolor-saved-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .anycolor-sec-head { flex-wrap: wrap; }
   .anycolor-foot { flex-wrap: wrap; padding: 12px 16px; }
   .anycolor-foot-actions { width: 100%; justify-content: flex-end; }
@@ -1572,6 +1762,34 @@ window.__ModuleLoader__.load({
             schemes: clone(DEFAULT_PRESET.schemes),
           }))
         }
+        const saveTheme = name => {
+          const trimmed = String(name || '').trim().slice(0, MAX_THEME_NAME)
+          if (!trimmed) return
+          const theme = { id: createThemeId(), name: trimmed, schemes: clone(store.get().schemes) }
+          store.update(state => ({
+            ...state,
+            savedThemes: [theme, ...(state.savedThemes || [])].slice(0, MAX_SAVED_THEMES),
+          }))
+        }
+        const applySavedTheme = id => {
+          store.update(state => {
+            const theme = (state.savedThemes || []).find(item => item.id === id)
+            if (!theme) return state
+            return {
+              ...state,
+              enabled: true,
+              presets: { light: 'custom', dark: 'custom' },
+              schemes: clone(theme.schemes),
+            }
+          })
+        }
+        const deleteSavedTheme = id => {
+          store.update(state => {
+            const savedThemes = state.savedThemes || []
+            if (!savedThemes.some(item => item.id === id)) return state
+            return { ...state, savedThemes: savedThemes.filter(item => item.id !== id) }
+          })
+        }
 
         let removeThemeLayer = null
         let appliedSignature = null
@@ -1620,7 +1838,7 @@ window.__ModuleLoader__.load({
             name: 'shell.overlay', id: 'anycolor-overlay', order: 20,
             inject: () => ({
               store, t, closePanel, openPanel, setEditing, setEnabled, setHostTheme, applyPreset,
-              updatePaint, updateColor, autoText, resetAll,
+              updatePaint, updateColor, autoText, resetAll, saveTheme, applySavedTheme, deleteSavedTheme,
             }),
           }, ColorOverlay))
         }, 'anycolor: color panel')

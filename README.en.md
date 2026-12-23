@@ -14,6 +14,7 @@ Dsh-AnyColor is a visual gradient color panel for the DeepSeek Harness Agent cli
 - **Readable text matching**: one click picks primary and secondary text colors with strong contrast against the background.
 - **Smooth dragging**: dragging inside the color picker does not repaint the interface; the color applies when you confirm it.
 - **Quick light / dark switch**: switch the client appearance from the top of the panel in one click.
+- **Saved custom themes**: after tuning the light and dark palettes, save them under a name and apply or remove them from **My themes**.
 - **Saved locally**: changes apply instantly and stay in place after closing the panel.
 
 ## Usage
@@ -22,6 +23,7 @@ Dsh-AnyColor is a visual gradient color panel for the DeepSeek Harness Agent cli
 2. Use the **Light / Dark** buttons at the top of the panel to switch the client appearance, then choose the **Light mode** or **Dark mode** tab to edit its palette or pick a preset. A preset applies only to the mode you are editing.
 3. Pick any color with the picker, or type `#RRGGBB` / `#RGB`. The picker previews locally while you drag; the color applies after you close the picker, or after you confirm typed input with Enter or blur.
 4. Click **Done** to close the panel. To return to the default DSH look, choose **Reset appearance** and confirm, or turn off the **Enabled** switch.
+5. To keep the current colors, enter a name in **My themes** and click **Save theme**. Click a saved theme to apply it; click its × and confirm to delete it.
 
 ## What you can customize
 
